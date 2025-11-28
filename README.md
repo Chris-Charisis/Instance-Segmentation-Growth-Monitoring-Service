@@ -8,16 +8,16 @@ The system calculates growth curves based on pixel-wise mask change over times a
 
 ## 📋 Table of Contents
 
-1. [Project Overview](#🔭 Project Overview)
-2. [Key Features](#🌟 Key Features)
-3. [System Architecture](#🏗 System Architecture)
-4. [Tech Stack](#🛠 Tech Stack)
-5. [Installation & Local Setup](#💻 Installation & Local Setup)
-6. [Configuration & Environment Variables](#⚙ Configuration & Environment Variables)
-7. [API Reference & Usage](#📡 API Reference & Usage)
-8. [Deployment (CI/CD)](#🚀 Deployment (CI/CD))
-9. [Outputs & Results](#📊 Outputs & Results)
-10. [Citation](#📝 Citation)
+1. [Project Overview](#🔭-Project-Overview)
+2. [Key Features](#🌟-Key-Features)
+3. [System Architecture](#🏗-System-Architecture)
+4. [Tech Stack](#🛠-Tech-Stack)
+5. [Installation & Local Setup](#💻-Installation-&-Local-Setup)
+6. [Configuration & Environment Variables](#⚙-Configuration-&-Environment-Variables)
+7. [API Reference & Usage](#📡-API-Reference-&-Usage)
+8. [Deployment (CI/CD)](#🚀-Deployment-(CI/CD))
+9. [Outputs & Results](#📊-Outputs-&-Results)
+10. [Citation](#📝-Citation)
 
 ## 🔭 Project Overview
 
