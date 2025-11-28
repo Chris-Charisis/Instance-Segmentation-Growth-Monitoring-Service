@@ -169,8 +169,6 @@ def expand_box(box, scale_factor):
 def delete_post_background_clusters(result,substrate_result, post_harvest_polygons_info_base,iou_threshold,verbose=False):
     result = result.cpu().numpy().to_dict()
     substrate_bbox = expand_box(substrate_result.cpu()["bboxes"][0],0.05)
-    # print("Substrate result:", substrate_result)
-    # print(substrate_bbox)
     to_delete = []
     for idy in range(len(result["pred_instances"]["bboxes"])):
         prediction_bbox = torch.tensor([result["pred_instances"]["bboxes"][idy]], dtype=torch.float)
@@ -213,9 +211,9 @@ def delete_post_background_clusters(result,substrate_result, post_harvest_polygo
                 print("Away from substrate",idy)
             to_delete.append(idy) 
         else:
-            #Find the non-zero iou for intersection against baseline and prediction
-            base_inter_iou_index = [i for i, e in enumerate(base_intersection_iou) if e != 0]
-            pred_inter_iou_index = [i for i, e in enumerate(pred_intersection_iou) if e != 0]
+            # #Find the non-zero iou for intersection against baseline and prediction
+            # base_inter_iou_index = [i for i, e in enumerate(base_intersection_iou) if e != 0]
+            # pred_inter_iou_index = [i for i, e in enumerate(pred_intersection_iou) if e != 0]
             
             if 1 in pred_intersection_iou:
                 if verbose:

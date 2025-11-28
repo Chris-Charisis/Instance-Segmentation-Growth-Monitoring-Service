@@ -282,27 +282,9 @@ def add_dicts(dict1, dict2):
 def compute_ap(tp, fp, fn):
     tp = np.array(tp, dtype=np.float32)
     fp = np.array(fp, dtype=np.float32)
-    # fn = np.array(fn, dtype=np.float32)
 
     #Compute precision and recall for each IoU threshold
     precision = tp / (tp + fp)
-    # recall = tp / (tp + fn)
-
-    # #Sort recall values to ensure they are non-decreasing
-    # sorted_indices = np.argsort(recall)
-    # recall = recall[sorted_indices]
-    # precision = precision[sorted_indices]
-
-    # #Ensure precision is non-increasing (COCO rule)
-    # precision = np.maximum.accumulate(precision[::-1])[::-1]
-
-    # #Compute AP using 11-point interpolation
-    # ap = 0
-    # #11 recall levels: [0, 0.1, ..., 1]
-    # recall_levels = np.linspace(0, 1, 11)
-    # for r in recall_levels:
-    #     max_precision = np.max(precision[recall >= r]) if np.any(recall >= r) else 0
-    #     ap += max_precision / 11
 
     return np.mean(precision)
 

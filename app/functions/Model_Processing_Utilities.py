@@ -93,36 +93,6 @@ def process_substrate(substrate_model,reference_model,img,save_substrate_bbox_im
 	return substrate_result,averaged_height_pixels,averaged_width_pixels
 
 
-# ##Process substrate, calculate size and save results
-# def process_substrate(substrate_model,reference_model,img,image_for_visualization,save_substrate_bbox_image,working_folder,test_img,detected_width_pixels,detected_height_pixels):
-# 	#Substrate segmentation inference
-# 	substrate_result = inference_detector(substrate_model, img).pred_instances
-
-# 	if reference_model is not None:
-# 		#Calculate substrate height/width data
-# 		detected_width_pixels.append(substrate_result[0]["bboxes"].cpu().numpy()[0][2] - substrate_result[0]["bboxes"].cpu().numpy()[0][0])
-# 		detected_height_pixels.append(substrate_result[0]["bboxes"].cpu().numpy()[0][3] - substrate_result[0]["bboxes"].cpu().numpy()[0][1])
-
-# 		#Calculate the substrate height/width average
-# 		averaged_height_pixels = np.mean(detected_height_pixels)
-# 		averaged_width_pixels = np.mean(detected_width_pixels)
-# 	else:
-# 		reference_result = inference_detector(reference_model, img).pred_instances
-
-# 	#Saving substrate bbox image 
-# 	if save_substrate_bbox_image:
-# 		substrate_img = img.copy()
-# 		#Draw bounding boxes on substrate images
-# 		for result in substrate_result:
-# 			sub_result = result["bboxes"].cpu().numpy()[0]
-# 			cv2.rectangle(substrate_img,(int(sub_result[0]),int(sub_result[1])),(int(sub_result[2]),int(sub_result[3])),(0,0,255),5)
-
-# 		#Save substrate images
-# 		cv2.imwrite(working_folder + "/Substrate/substrate_" + test_img, substrate_img) #cv2.cvtColor(substrate_img,cv2.COLOR_RGB2BGR))
-
-# 	return substrate_result,averaged_height_pixels,averaged_width_pixels
-
-
 ##Processing image polygons and information
 def process_results(image_result, averaged_width_pixels, averaged_height_pixels, substrate_real_width, substrate_real_height):
 

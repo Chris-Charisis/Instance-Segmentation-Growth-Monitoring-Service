@@ -96,17 +96,13 @@ def raster_inter_union(polyA, polyB, resolution=1.0):
 #Calculating intersection over union for coordiante list 
 def coordinate_iou(poly,base):
 
-	# poly1 = Polygon(poly).buffer(0)
-	# poly2 = Polygon(base).buffer(0)
+
 	intersect, union = raster_inter_union(poly, base, resolution=1.0)
 	#Getting intersection of both polygons
-	# intersect = poly1.intersection(poly2).area
-	# print(intersect, union)
 	if intersect == 0:
 		return 0
 	
 	#Getting union and intersection over union
-	# union = poly1.union(poly2).area
 	iou = intersect / union
 
 	return iou
@@ -141,7 +137,6 @@ def polygon_sort(polygons,polygons_info,baseline,iou_baseline = 0.2):
 		
 		#Setting best fit box 
 		if iou_max == 1:
-			# temp[i] = [[0],[0]]
 			temp[i] = best_fit
 		elif iou_max > iou_baseline:
 			temp[i] = best_fit

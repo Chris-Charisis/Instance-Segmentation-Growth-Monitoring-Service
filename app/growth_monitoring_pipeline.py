@@ -327,7 +327,7 @@ async def process_image(url: str = Form(...)):
                     cache_control="no-cache"
                 )
 
-                curves_url = DO_uploader.upload_image_file(
+                growth_curves_url = DO_uploader.upload_image_file(
                     file_path=curves_path,
                     folder="",
                     filename="curves.png",
@@ -335,7 +335,7 @@ async def process_image(url: str = Form(...)):
                     cache_control="no-cache"
                 )
 
-                csv_url = DO_uploader.upload_csv_file(
+                growth_csv_url = DO_uploader.upload_csv_file(
                     file_path=csv_path, 
                     folder="",       # Example folder
                     filename="cluster_growth.csv",
@@ -347,7 +347,9 @@ async def process_image(url: str = Form(...)):
                     status_code=status.HTTP_200_OK,
                     content={
                         "predictions_url": predictions_url,
-                        "curves_url": curves_url}
+                        "growth_curves_url": growth_curves_url,
+                        "growth_csv_url": growth_csv_url
+                    }
                 )
             except Exception as e:
                     print(f"Upload failed: {e}")

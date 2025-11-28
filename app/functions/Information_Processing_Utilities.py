@@ -6,20 +6,15 @@ import numpy as np
 import pandas as pd
 import os
 import copy
-import time
 import boto3
 import io
-
-# from shapely.geometry import Polygon
 from Metrics_Utilities import *
-# from shapely.errors import GEOSException
 
 
 ##Create the working folder structure
 def initialize_workspace(working_folder):
 	os.makedirs(working_folder, exist_ok=True)
 	os.makedirs(os.path.join(working_folder, "Predictions"), exist_ok=True)
-	# os.makedirs(os.path.join(working_folder, "Untracked"), exist_ok=True)
 	os.makedirs(os.path.join(working_folder, "Tracked"), exist_ok=True)
 	os.makedirs(os.path.join(working_folder, "Substrate"), exist_ok=True)
 	os.makedirs(os.path.join(working_folder, "Images"), exist_ok=True)
@@ -109,29 +104,11 @@ def process_cluster(image_copy,poly,bounding,working_folder,test_img,j,label,lab
 	local_poly[:,0] = local_poly[:,0] - minx*limit_decrease
 	local_poly[:,1] = local_poly[:,1] - miny*limit_decrease
 
-	#Saving the bounded section of the image
-	#cv2.polylines(box_image, np.int32([local_poly]), True, (255, 0, 0), 10)
-
 	#Saving isolated cluster image
 	os.makedirs(working_folder + "/Clusters/",exist_ok=True)
 	cv2.imwrite(working_folder + "/Clusters/cluster_{}_{}".format(j,test_img), cv2.cvtColor(box_image,cv2.COLOR_RGB2BGR))
 
 	return box_image,local_poly
-
-
-# ##Saving the image information for an individual cluster in numpy array format
-# def save_cluster_array(sizing_image,poly,centre,box_image,local_poly,working_folder,test_img,i,j):
-# 	cv2.polylines(sizing_image, np.int32([poly]), True, (255, 0, 0), 10)
-# 	cv2.putText(sizing_image, str(j), (int(centre.x),int(centre.y)), cv2.FONT_HERSHEY_COMPLEX, 4, (0,255,0), 6, cv2.LINE_AA)
-# 	#Localizing polygon mask
-# 	binary_mask = np.zeros((box_image.shape[0],box_image.shape[1]),int)
-# 	for point in local_poly:
-# 		binary_mask[point[1],point[0]] = 1
-# 	array = [box_image[:,:,0],box_image[:,:,1],box_image[:,:,2],binary_mask]
-# 	os.makedirs(working_folder + "/Arrays/",exist_ok=True)
-# 	np.save(working_folder + "/Arrays/cluster_{}_{}".format(j,test_img),array)
-
-# 	return
 
 
 ##Saving the various image types
@@ -140,26 +117,6 @@ def save_tracked_image(working_folder,test_img,full_image,):
 
 	return
 
-
-# ##Show results after filtering and before trackiing
-# def save_untracked_image(img,polygons,working_folder,test_img):
-
-# 	#Copying image
-# 	untracked_img = img.copy()
-
-# 	#Outling the polygons before tracking
-# 	i = 0
-# 	for poly in polygons[-1]:
-# 		centre = Polygon(poly).centroid
-# 		cv2.polylines(untracked_img, np.int32([poly]), True, (255, 0, 0), 10)
-# 		#cv2.putText(untracked_img, 'Pred {} {}'.format(i,poly[0]), (int(centre.x),int(centre.y)), cv2.FONT_HERSHEY_COMPLEX, 2, (0,255,0), 4, cv2.LINE_AA)
-# 		cv2.putText(untracked_img, 'Pred {}'.format(i), (int(centre.x),int(centre.y)), cv2.FONT_HERSHEY_COMPLEX, 4, (0,255,0), 6, cv2.LINE_AA)
-# 		i += 1
-
-# 	#Saving the image with untracked polygons
-# 	cv2.imwrite(working_folder + "/Untracked/untracked_" + test_img, cv2.cvtColor(untracked_img,cv2.COLOR_RGB2BGR))
-
-# 	return
 
 def numpy_centroid(raw_poly: np.ndarray):
 	# 1. make it (N, 2) and float
@@ -188,6 +145,7 @@ def numpy_centroid(raw_poly: np.ndarray):
 
 	return cx, cy
 
+
 def numpy_area(raw_poly: np.ndarray) -> float:
 	# 1. flatten (N,1,2) → (N,2) and cast to float
 	pts = np.squeeze(raw_poly).astype(float)
@@ -211,6 +169,7 @@ def numpy_area(raw_poly: np.ndarray) -> float:
 
 	return area
 
+
 def cluster_sizing_and_visualization(image_for_visualization,polygons,polygons_info,labels_to_crop,cluster_sizing_option,crop_cluster_option,working_folder,test_img,img_num,averaged_width_pixels,averaged_height_pixels,substrate_real_width,substrate_real_height):
 	if crop_cluster_option:
 		image_without_cluster_annotation = copy.copy(image_for_visualization)
@@ -222,12 +181,6 @@ def cluster_sizing_and_visualization(image_for_visualization,polygons,polygons_i
 		#Skip polygon placeholders
 		if len(poly) > 1:
 			poly.reshape(-1,2)
-			# min_0 = np.amin(poly[:,0])
-			# max_0 = np.amax(poly[:,0])
-			# min_1 = np.amin(poly[:,1])
-			# max_1 = np.amax(poly[:,1])
-			# centre_x = (max_0 + min_0) // 2
-			# centre_y = (max_1 + min_1) // 2
 			centre_x, centre_y = numpy_centroid(poly)
 			if cluster_sizing_option:
 				#Calculating estimated relative cluster area from pixel area
@@ -254,7 +207,6 @@ def cluster_sizing_and_visualization(image_for_visualization,polygons,polygons_i
 
 def plot_area_growth_curves(working_folder,label_mapping,label_colors,time_interval,show_plots=False):
 	
-	# time.sleep(1)
 	# Load generated growth monitoring size information file
 	growth_data = pd.read_csv(working_folder + "Cluster_Sizing.csv")
 	
