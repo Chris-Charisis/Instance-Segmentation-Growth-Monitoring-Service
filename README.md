@@ -5,26 +5,13 @@ An end-to-end Computer Vision pipeline designed for **Precision Agriculture**. T
 The system calculates growth curves based on pixel-wise mask change over times and provides data-driven insights via a RESTful API.
 
 > **Based on the publication:** [A novel Mask R-CNN-based tracking pipeline for oyster mushroom cluster growth monitoring in time-lapse image datasets](https://doi.org/10.1016/j.compag.2025.110590)
-
-## 📋 Table of Contents
-
-1. [Project Overview](#🔭-Project-Overview)
-2. [Key Features](#🌟-Key-Features)
-3. [System Architecture](#🏗-System-Architecture)
-4. [Tech Stack](#🛠-Tech-Stack)
-5. [Installation & Local Setup](#💻-Installation-&-Local-Setup)
-6. [Configuration & Environment Variables](#⚙-Configuration-&-Environment-Variables)
-7. [API Reference & Usage](#📡-API-Reference-&-Usage)
-8. [Deployment (CI/CD)](#🚀-Deployment-(CI/CD))
-9. [Outputs & Results](#📊-Outputs-&-Results)
-10. [Citation](#--citation)
+> 
 
 ## 🔭 Project Overview
 
 Automating the monitoring of crop growth requires robust vision systems capable of handling complex farm environments (lighting changes, occlusion, and overlapping instances). This project tackles that problem by implementing a Deep Learning pipeline wrapped in a **FastAPI** service.
 
 The application allows users to submit image URLs, processes them to extract instance masks, correlates these instances with previous timestamps (tracking), and returns visual and numerical growth metrics.
-
 
 
 ![figure_25](/home/christos/OneDrive/Christos OneDrive/PhD/My_PhD_Papers/5_Timelapse_growth_monitoring/paper/3rd_submission/figure_25.png)
