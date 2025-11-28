@@ -176,7 +176,7 @@ The output format changes based on the deployment mode to optimize for the envir
 }
 ```
 
-## Citation
+## Citation 📝
 
 If you use this work or the underlying methodology, please cite the following publication:
 
