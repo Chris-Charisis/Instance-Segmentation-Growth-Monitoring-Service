@@ -165,14 +165,11 @@ The output format changes based on the deployment mode to optimize for the envir
 
 ## 📝 Citation
 
-If you use this work or the underlying methodology, please cite the following publication:
+This service implements and operationalizes the methods described in:
 
-```
-@article{charisis2025instance,
-  title={Instance Segmentation Growth Monitoring Service},
-  author={Charisis, Chris and [Other Authors]},
-  journal={Computers and Electronics in Agriculture},
-  year={2025},
-  doi={10.1016/j.compag.2025.110590}
-}
-```
+> **A novel Mask R-CNN-based tracking pipeline for oyster mushroom cluster growth monitoring in time-lapse image datasets**  
+> C. Charisis, S. Nuwayhid, D. Argyropoulos  
+> *Computers and Electronics in Agriculture*, Vol. 237, 2025, Article 110590.  
+> DOI: [10.1016/j.compag.2025.110590](https://doi.org/10.1016/j.compag.2025.110590)
+
+If you use this repository in academic work, please cite the paper above.
