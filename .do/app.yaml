@@ -1,0 +1,42 @@
+name: oyster-growth-monitor
+region: fra
+services:
+  - name: web
+    instance_size_slug: apps-s-1vcpu-2gb
+    http_port: 8080
+    image:
+      registry_type: GHCR
+      registry: chris-charisis    # your GH org/user (lowercase) TODO: replace hardcoded with other solution
+      repository: oyster-growth-monitor
+      digest: ${SAMPLE_DIGEST}
+      registry_credentials: ${GHCR_CREDENTIALS}
+    routes:
+      - path: /
+    envs:
+      - key: APP_ENV
+        value: production
+        scope: RUN_AND_BUILD_TIME
+      - key: RESET_TOKEN
+        value: ${RESET_TOKEN}
+        type: SECRET
+        scope: RUN_TIME
+      - key: DO_ACCESS_KEY
+        value: ${DO_ACCESS_KEY}
+        type: SECRET
+        scope: RUN_TIME
+      - key: DO_SECRET_KEY
+        value: ${DO_SECRET_KEY}
+        type: SECRET
+        scope: RUN_TIME
+      - key: DO_REGION
+        value: ${DO_REGION}
+        type: SECRET
+        scope: RUN_TIME
+      - key: DO_BUCKET_NAME
+        value: ${DO_BUCKET_NAME}
+        type: SECRET
+        scope: RUN_TIME
+      - key: APP_DIGITAL_OCEAN_MODE
+        value: ${APP_DIGITAL_OCEAN_MODE}
+        type: SECRET
+        scope: RUN_TIME

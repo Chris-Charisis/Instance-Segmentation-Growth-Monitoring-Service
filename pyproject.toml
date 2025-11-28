@@ -1,0 +1,21 @@
+[project]
+name = "instance-segmentation-growth-monitoring-service"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.41.3",
+    "concave-hull==0.0.9",
+    "fastapi==0.112.2",
+    "matplotlib==3.7.5",
+    "natsort==8.4.0",
+    "numpy==1.26.0",
+    "opencv-python==4.9.0.80",
+    "pandas>=2.0.3",
+    "pillow>=10.3.0",
+    "python-dotenv==1.1.0",
+    "python-multipart==0.0.20",
+    "requests>=2.32.5",
+    "uvicorn==0.32.1",
+]

@@ -1,0 +1,382 @@
+# Import libraries
+import os
+import sys
+import copy
+import io
+import zipfile
+import pathlib
+import mmcv
+from mmdet.apis import inference_detector
+from fastapi import FastAPI, Form, HTTPException, Response, status
+import asyncio
+from contextlib import asynccontextmanager
+from starlette.middleware.cors import CORSMiddleware
+import requests
+from PIL import Image
+from io import BytesIO
+from fastapi.responses import StreamingResponse, JSONResponse
+from datetime import datetime
+from dotenv import load_dotenv
+load_dotenv()
+
+# Import custom utilities
+sys.path.insert(1, "./functions/")
+sys.path.insert(1, "./configs/")
+from Information_Processing_Utilities import *
+from Model_Processing_Utilities import *
+from Filtering_Utilities import *
+from Tracking_Utilities import *
+from Metrics_Utilities import *
+from config_paths import *
+from config_variables import *
+
+
+# Define if using Digital Ocean or local storage
+use_digital_ocean = os.environ.get("APP_DIGITAL_OCEAN_MODE")
+print("Digital Ocean mode:", use_digital_ocean)
+if use_digital_ocean == "true":
+    print("Setting up Digital Ocean Image Uploader...")
+    # Setup Digital Ocean Image Uploader
+    do_access_key = os.environ.get("DO_ACCESS_KEY")
+    do_secret_key = os.environ.get("DO_SECRET_KEY")
+    do_region = os.environ.get("DO_REGION")
+    do_bucket_name = os.environ.get("DO_BUCKET_NAME")
+
+    DO_uploader = ImageUploader(do_access_key, do_secret_key, do_region, do_bucket_name)
+
+
+# Setup FastAPI state variables
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("Starting up the FastAPI application...")
+    app.state.config_variables = copy.deepcopy(CONFIG_VARIABLES)  
+    app.state.PATHS = copy.deepcopy(PATHS)
+    now = datetime.now() # current date and time
+    date_time = now.strftime("%Y_%m_%d_%H_%M_%S")
+    app.state.PATHS["working_folder"] += date_time + "/"
+    initialize_workspace(app.state.PATHS["working_folder"])
+    establish_cluster_sizing(app.state.PATHS["working_folder"])
+    use_device = check_cuda()
+    app.state.mushroom_model, app.state.substrate_model, app.state.reference_model, app.state.visualizer = load_models(
+        app.state.PATHS["mushroom_model_config_folder"], app.state.PATHS["substrate_model_config_folder"],
+        app.state.PATHS["reference_model_config_folder"], use_device)
+    app.state.time_interval = 0
+    app.state.reset_lock = asyncio.Lock()
+    yield # app is live
+    
+# Create FastAPI app instance with lifespan management
+app = FastAPI(lifespan=lifespan)
+
+# Enable CORS (Cross-Origin Resource Sharing) to allow requests from any domain.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Define hard reset function
+async def hard_reset(app: FastAPI):
+    async with app.state.reset_lock:
+        # 1. Reset the working folder
+        app.state.PATHS = copy.deepcopy(PATHS)
+        now = datetime.now() # current date and time
+        print("Hard reset initiated at:", now.strftime("%Y_%m_%d_%H_%M_%S"))
+        # Generate a unique folder name based on the current date and time
+        # This ensures that each reset creates a new working folder
+        # and does not overwrite previous results.
+        date_time = now.strftime("%Y_%m_%d_%H_%M_%S")
+        app.state.PATHS["working_folder"] += date_time + "/"
+
+        # 2. Initialize workspace
+        initialize_workspace(app.state.PATHS["working_folder"])
+        establish_cluster_sizing(app.state.PATHS["working_folder"])
+
+        # 3. Reset in-memory state
+        app.state.config_variables = copy.deepcopy(CONFIG_VARIABLES)
+        app.state.time_interval = 0
+
+        return
+
+# Define the reset endpoint
+@app.post("/reset/")
+async def reset_workspace(token: str = Form(...)):
+    # Simple token validation
+    try:
+        reset_token = os.environ["RESET_TOKEN"]
+    except KeyError:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Server configuration error: RESET_TOKEN environment variable is not set. Please configure this environment variable."
+        )
+    
+    if token != reset_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized access. Invalid token."
+        )
+
+    # Check if the reset lock is already acquired
+    # This prevents multiple reset requests from being processed simultaneously
+    if app.state.reset_lock.locked():
+        # Optional ‘Retry-After’ header to help the caller automate retries
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Workspace is busy (reset in progress or frames queuing). Retry-After: 15 seconds."
+        )        
+
+    # If the lock is not acquired, proceed with the hard reset
+    await hard_reset(app)
+    
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={"message": "Workspace reset completed."}
+    )
+
+
+# Define the image processing endpoint
+@app.post("/process_image/")
+async def process_image(url: str = Form(...)):
+    ## Check if the URL is valid
+    try:
+        # make an HTTP GET request to the image URL
+        response = requests.get(url)
+
+        # check if the request was successful
+        response.raise_for_status()
+
+        # extract and save the image from the message
+        image = Image.open(BytesIO(response.content))
+        image = image.rotate(180)
+        
+        Digital_Ocean_date_folder = url.split("/")[-2]
+        Digital_Ocean_path_to_image = url.split("/")[-1]
+        path_to_image = app.state.PATHS["working_folder"] + "/Images/downloaded_image.png"
+        image.save(path_to_image)
+
+        if use_digital_ocean == "true":
+            DO_uploader.upload_image_bytes(
+                image_bytes=response.content,
+                folder=f"raw/{Digital_Ocean_date_folder}",
+                filename=Digital_Ocean_path_to_image,
+                is_public=True,
+                cache_control="no-cache"
+            )
+
+        # read the image in an acceptable format from MMDetection library
+        img = mmcv.imread(path_to_image) 
+
+    except requests.exceptions.RequestException as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Failed to download image from URL: {str(e)}"
+        )                
+    
+    try:
+        # Check if the image is a brightness outlier
+        skip_image, app.state.config_variables["last_valid_brightness_ema"], app.state.config_variables["last_valid_brightness_residuals"] = brightness_filter(path_to_image=path_to_image,
+            last_valid_ema=app.state.config_variables["last_valid_brightness_ema"],
+            last_valid_residuals=app.state.config_variables["last_valid_brightness_residuals"],
+        )
+
+        if skip_image:
+            app.state.config_variables["post_filtering_polygons"].append([[0]])
+            app.state.config_variables["post_filtering_polygons_info"].append([[0]])
+            app.state.time_interval += 1
+
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+        
+
+        # Color correction of the images for visualization
+        image_for_visualization = mmcv.image.bgr2rgb(img)
+        ##Process substrate, calculate size and save results
+        substrate_result, averaged_height_pixels, averaged_width_pixels = process_substrate(app.state.substrate_model,
+                                                                                            app.state.reference_model,
+                                                                                            img,
+                                                                                            app.state.config_variables["save_substrate_bbox_image"],
+                                                                                            app.state.config_variables["save_reference_bbox_image"],
+                                                                                            app.state.PATHS["working_folder"],
+                                                                                            "downloaded_image.png",
+                                                                                            app.state.config_variables["detected_width_pixels"],
+                                                                                            app.state.config_variables["detected_height_pixels"])
+
+        # Mushroom segmentation inference
+        image_result = inference_detector(app.state.mushroom_model, img)
+
+        # Apply filters
+        image_result = delete_low_confidence_predictions(image_result, app.state.config_variables["confidence_score_threshold"])
+        # If no confident predictions are found, add placeholders for metrics and move to next frame
+        if image_result.pred_instances.masks.size == 0:
+            print("No confident predictions were found.")
+            print("--------------------------------------------")
+            app.state.time_interval += 1
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+        image_result = delete_overlapping_with_lower_confidence(image_result,
+                                                                app.state.config_variables["overlapping_iou_threshold"])
+        image_result = delete_post_background_clusters(image_result,
+                                                        substrate_result,
+                                                        app.state.config_variables["post_harvest_post_filtering_polygons_info_base"],
+                                                        app.state.config_variables["post_harvest_occluded_iou_overlap"],
+                                                        )
+
+        # -----------------------------------------------------------------------------------------------------------------
+        # Processing of cluster data to be used from tracking algorithm data structures
+        results, results_info = process_results(image_result,
+                                                averaged_width_pixels,
+                                                averaged_height_pixels,
+                                                app.state.config_variables["substrate_real_width"],
+                                                app.state.config_variables["substrate_real_height"])
+
+        # Keep the hull information for all clusters
+        app.state.config_variables["post_filtering_polygons"].append(results)
+        app.state.config_variables["post_filtering_polygons_info"].append(results_info)
+
+        # Tracking of predicted clusters
+        app.state.config_variables["post_filtering_polygons"], app.state.config_variables["post_filtering_polygons_info"], app.state.config_variables["baseline"], image_result = cluster_sort(
+            app.state.config_variables["post_filtering_polygons"],
+            app.state.config_variables["post_filtering_polygons_info"],
+            app.state.config_variables["baseline"],
+            image_result)
+
+        # Check no prediction remains
+        if not app.state.config_variables["post_filtering_polygons_info"][-1]:
+            app.state.config_variables["post_filtering_polygons"].pop()
+            app.state.config_variables["post_filtering_polygons_info"].pop()
+            print("No valid predictions remain after filtering.")
+            print("--------------------------------------------")
+            app.state.time_interval += 1
+            return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+        # Visualize predictions after filtering
+        app.state.visualizer.add_datasample(
+            "result",
+            image_for_visualization,
+            data_sample=image_result,
+            draw_gt=None,
+            wait_time=0,
+            out_file=app.state.PATHS["working_folder"] + "Predictions/after_filtering_predictions_downloaded_image.png",
+            pred_score_thr=app.state.config_variables["confidence_score_threshold"]
+        )
+
+        # Visualize and crop tracked clusters
+        cluster_sizing_and_visualization(image_for_visualization,
+                                            app.state.config_variables["post_filtering_polygons"],
+                                            app.state.config_variables["post_filtering_polygons_info"],
+                                            app.state.config_variables["labels_to_crop"],
+                                            app.state.config_variables["cluster_sizing_option"],
+                                            app.state.config_variables["crop_cluster_option"],
+                                            app.state.PATHS["working_folder"],
+                                            "after_filtering_predictions_downloaded_image.png",
+                                            app.state.time_interval,
+                                            averaged_width_pixels,
+                                            averaged_height_pixels,
+                                            app.state.config_variables["substrate_real_width"],
+                                            app.state.config_variables["substrate_real_height"])
+
+        
+        # Equalizing polygon list
+        app.state.config_variables["post_filtering_polygons"], app.state.config_variables["post_filtering_polygons_info"] = equalize_polygons(
+            app.state.config_variables["post_filtering_polygons"],
+            app.state.config_variables["post_filtering_polygons_info"])
+
+        
+        # Creating post-processing bbox baseline
+        if not app.state.config_variables["post_harvest_post_filtering_polygons_info_base"]:
+            app.state.config_variables["post_harvest_post_filtering_polygons_info_base"] = copy.deepcopy(
+                app.state.config_variables["post_filtering_polygons_info"][-1])
+        else:
+            for i in range(len(app.state.config_variables["post_filtering_polygons_info"][-1])):
+                if app.state.config_variables["post_filtering_polygons_info"][-1][i] == [0]:
+                    continue
+                if i < len(app.state.config_variables["post_harvest_post_filtering_polygons_info_base"]):
+                    app.state.config_variables["post_harvest_post_filtering_polygons_info_base"][i] = copy.deepcopy(
+                        app.state.config_variables["post_filtering_polygons_info"][-1][i])
+                else:
+                    app.state.config_variables["post_harvest_post_filtering_polygons_info_base"].append(
+                        copy.deepcopy(app.state.config_variables["post_filtering_polygons_info"][-1][i]))
+
+
+        # Update the class mapping for the legend accordingly
+        label_mapping = {0: "Immature", 1: "Well-defined", 2: "Overstayed"}
+        label_colors = {0: "green", 1: "red", 2: "blue"}
+        # Plot growth monitoring data
+        plot_area_growth_curves(app.state.PATHS["working_folder"],label_mapping,label_colors, time_interval=1, show_plots=False)
+
+
+        # Return two images to the post request with status code 200
+        pred_path   = pathlib.Path(app.state.PATHS["working_folder"] + "Predictions/after_filtering_predictions_downloaded_image.png")
+        curves_path = pathlib.Path(app.state.PATHS["working_folder"] + "clusters_relative_area.png")
+        csv_path = pathlib.Path(app.state.PATHS["working_folder"] + "Cluster_Sizing.csv")
+
+        # Increment the time interval for the next request
+        app.state.time_interval += 1
+
+        original_image_name = url.split("/")[-1]
+        original_image_name = original_image_name.split(".")[0]  # Remove the file extension
+
+        # We only enter this block if keys are present
+        if use_digital_ocean == "true":
+            try:
+                predictions_url = DO_uploader.upload_image_file(
+                    file_path=pred_path,
+                    folder=f"predicted/{Digital_Ocean_date_folder}",
+                    filename=Digital_Ocean_path_to_image,
+                    is_public=True,
+                    cache_control="no-cache"
+                )
+
+                curves_url = DO_uploader.upload_image_file(
+                    file_path=curves_path,
+                    folder="",
+                    filename="curves.png",
+                    is_public=True,
+                    cache_control="no-cache"
+                )
+
+                csv_url = DO_uploader.upload_csv_file(
+                    file_path=csv_path, 
+                    folder="",       # Example folder
+                    filename="cluster_growth.csv",
+                    cache_control="no-cache"  # Useful if this file is updated frequently
+                )
+
+                # Return the URL for the two images to the post request with status code 200
+                return JSONResponse(
+                    status_code=status.HTTP_200_OK,
+                    content={
+                        "predictions_url": predictions_url,
+                        "curves_url": curves_url}
+                )
+            except Exception as e:
+                    print(f"Upload failed: {e}")
+
+        else:
+            # build an in-memory zip
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, mode="w") as zf:
+                zf.write(pred_path,   arcname="prediction.png")
+                zf.write(curves_path, arcname="curves.png")
+                zf.write(csv_path, arcname="cluster_growth.csv")
+            buf.seek(0)
+
+            # Set the headers for the response to indicate a file download
+            headers = {"Content-Disposition": 'attachment; filename="' + original_image_name + '.zip"'}
+            return StreamingResponse(
+                buf,
+                media_type="application/zip",
+                headers=headers,
+                status_code=status.HTTP_200_OK)
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"An error occurred during image processing: {str(e)}"
+        )             
+    
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=8080)
