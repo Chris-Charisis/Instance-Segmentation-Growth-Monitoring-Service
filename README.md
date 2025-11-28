@@ -59,7 +59,7 @@ To run the service locally for development or testing:
 1. **Clone the repository:**
 
    ```
-   git clone [https://github.com/Chris-Charisis/Instance-Segmentation-Growth-Monitoring-Service.git](https://github.com/Chris-Charisis/Instance-Segmentation-Growth-Monitoring-Service.git)
+   git clone https://github.com/Chris-Charisis/Instance-Segmentation-Growth-Monitoring-Service.git
    cd Instance-Segmentation-Growth-Monitoring-Service
    ```
 
@@ -110,7 +110,7 @@ Analyzes a new image from the farm stream.
 
 ```
 curl -X POST http://localhost:8080/process_image/ \
-     -F url="[https://example.com/farm_camera/snapshot_01.jpg](https://example.com/farm_camera/snapshot_01.jpg)"
+     -F url="https://example.com/farm_camera/snapshot_01.jpg"
 ```
 
 ### 2. Reset Tracking
