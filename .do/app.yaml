@@ -1,4 +1,4 @@
-name: instance-segmentation-growth-monitoring
+name: instance-segm-growth-monitoring
 region: fra
 services:
   - name: web
