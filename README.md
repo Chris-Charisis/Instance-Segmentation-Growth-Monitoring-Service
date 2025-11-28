@@ -76,7 +76,7 @@ To run the service locally for development or testing:
    cd Instance-Segmentation-Growth-Monitoring-Service
    ```
 
-2. **Create a `.env` file:** Create a file named `.env` in the root directory bases on `example.env` (see [Configuration](https://www.google.com/search?q=%23-configuration--environment-variables) for details).
+2. **Create a `.env` file:** Create a file named `.env` in the root directory based on `example.env` (see [Configuration](#⚙-Configuration-&-Environment-Variables) for variable details).
 
 3. **Build and Run with Docker:**
 
