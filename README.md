@@ -17,7 +17,7 @@ The system calculates growth curves based on pixel-wise mask change over times a
 7. [API Reference & Usage](#📡-API-Reference-&-Usage)
 8. [Deployment (CI/CD)](#🚀-Deployment-(CI/CD))
 9. [Outputs & Results](#📊-Outputs-&-Results)
-10. [Citation](#citation-📝)
+10. [Citation](#--citation)
 
 ## 🔭 Project Overview
 
@@ -176,7 +176,7 @@ The output format changes based on the deployment mode to optimize for the envir
 }
 ```
 
-## Citation 📝
+## 📝 Citation
 
 If you use this work or the underlying methodology, please cite the following publication:
 
