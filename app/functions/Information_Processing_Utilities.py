@@ -294,29 +294,29 @@ class ImageUploader:
 				"Please verify your DO_ACCESS_KEY and DO_SECRET_ACCESS_KEY are correct."
 			)
 
-	def upload_image_bytes(self, image_bytes: bytes, folder: str, filename: str, is_public=True, cache_control=None):
-		"""
-		Uploads bytes to DO Spaces.
-		"""
-		key = f"{folder}/{filename}"
+	# def upload_image_bytes(self, image_bytes: bytes, folder: str, filename: str, is_public=True, cache_control=None):
+	# 	"""
+	# 	Uploads bytes to DO Spaces.
+	# 	"""
+	# 	key = f"{folder}/{filename}"
 		
-		extra_args = {'ContentType': 'image/png'}
-		if is_public:
-			extra_args['ACL'] = 'public-read'
+	# 	extra_args = {'ContentType': 'image/png'}
+	# 	if is_public:
+	# 		extra_args['ACL'] = 'public-read'
 		
-		# CRITICAL for "Latest" image: prevent caching so users see the new one immediately
-		if cache_control:
-			extra_args['CacheControl'] = cache_control
+	# 	# CRITICAL for "Latest" image: prevent caching so users see the new one immediately
+	# 	if cache_control:
+	# 		extra_args['CacheControl'] = cache_control
 		
-		self.client.upload_fileobj(
-			io.BytesIO(image_bytes),
-			self.bucket_name,
-			key,
-			ExtraArgs=extra_args
-		)
+	# 	self.client.upload_fileobj(
+	# 		io.BytesIO(image_bytes),
+	# 		self.bucket_name,
+	# 		key,
+	# 		ExtraArgs=extra_args
+	# 	)
 		
-		# Return the public URL
-		return f"https://{self.bucket_name}.{self.region}.cdn.digitaloceanspaces.com/{key}"
+	# 	# Return the public URL
+	# 	return f"https://{self.bucket_name}.{self.region}.cdn.digitaloceanspaces.com/{key}"
 
 	def upload_image_file(self, file_path, folder, filename, is_public=True, cache_control=None):
 			"""

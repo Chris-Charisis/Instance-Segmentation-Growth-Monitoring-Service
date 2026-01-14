@@ -156,13 +156,40 @@ async def process_image(url: str = Form(...)):
         image.save(path_to_image)
 
         if use_digital_ocean == "true":
-            DO_uploader.upload_image_bytes(
-                image_bytes=response.content,
-                folder=f"raw/{Digital_Ocean_date_folder}",
-                filename=Digital_Ocean_path_to_image,
-                is_public=True,
-                cache_control="no-cache"
-            )
+            if "_Camera0_" in url:
+                # DO_uploader.upload_image_bytes(
+                #     image_bytes=response.content,
+                #     folder=f"raw/front_view/{Digital_Ocean_date_folder}",
+                #     filename=Digital_Ocean_path_to_image,
+                #     is_public=True,
+                #     cache_control="no-cache"
+                # )
+
+                DO_uploader.upload_image_file(
+                    file_path=path_to_image,
+                    folder=f"raw/front_view/{Digital_Ocean_date_folder}",
+                    filename=Digital_Ocean_path_to_image,
+                    is_public=True,
+                    cache_control="no-cache"
+                )
+
+            else:
+            #     DO_uploader.upload_image_bytes(
+            #         image_bytes=response.content,
+            #         folder=f"raw/top_view/{Digital_Ocean_date_folder}",
+            #         filename=Digital_Ocean_path_to_image,
+            #         is_public=True,
+            #         cache_control="no-cache"
+            #     )
+
+                DO_uploader.upload_image_file(
+                    file_path=path_to_image,
+                    folder=f"raw/top_view/{Digital_Ocean_date_folder}",
+                    filename=Digital_Ocean_path_to_image,
+                    is_public=True,
+                    cache_control="no-cache"
+                )                
+                return Response(status_code=status.HTTP_204_NO_CONTENT)
 
         # read the image in an acceptable format from MMDetection library
         img = mmcv.imread(path_to_image) 
