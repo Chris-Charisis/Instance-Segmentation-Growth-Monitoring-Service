@@ -1,6 +1,6 @@
-auto_scale_lr = dict(base_batch_size=8, enable=True)
+auto_scale_lr = dict(base_batch_size=4, enable=True)
 backend_args = None
-checkpoint_file = 'https://download.openmmlab.com/mmclassification/v0/convnext/downstream/convnext-tiny_3rdparty_32xb128-noema_in1k_20220301-795e9634.pth'
+checkpoint_file = '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/model_weights/pretrained//mask_rcnn_convnext-t_p4_w7_fpn_fp16_ms-crop_3x_coco_20220426_154953-050731f4.pth'
 custom_imports = dict(
     allow_failed_imports=False, imports=[
         'mmpretrain.models',
@@ -9,16 +9,17 @@ data_root = 'data/coco/'
 dataset_type = 'COCODataset'
 default_hooks = dict(
     checkpoint=dict(
-        interval=1,
+        interval=21,
         rule='greater',
         save_best='coco/segm_mAP',
+        save_last=False,
         type='CheckpointHook'),
     early_stopping=dict(
         min_delta=0.005,
         monitor='coco/segm_mAP',
-        patience=5,
+        patience=3,
         type='EarlyStoppingHook'),
-    logger=dict(interval=10, type='LoggerHook'),
+    logger=dict(interval=20, type='LoggerHook'),
     param_scheduler=dict(type='ParamSchedulerHook'),
     sampler_seed=dict(type='DistSamplerSeedHook'),
     timer=dict(type='IterTimerHook'),
@@ -30,10 +31,11 @@ env_cfg = dict(
     dist_cfg=dict(backend='nccl'),
     mp_cfg=dict(mp_start_method='fork', opencv_num_threads=0))
 gpu_ids = range(0, 1)
-load_from = '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/model_weights/mask_rcnn_convnext-t_p4_w7_fpn_fp16_ms-crop_3x_coco/mask_rcnn_convnext-t_p4_w7_fpn_fp16_ms-crop_3x_coco_20220426_154953-050731f4.pth'
+launcher = 'none'
+load_from = '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/model_weights/pretrained//mask_rcnn_convnext-t_p4_w7_fpn_fp16_ms-crop_3x_coco_20220426_154953-050731f4.pth'
 log_level = 'INFO'
 log_processor = dict(by_epoch=True, type='LogProcessor', window_size=50)
-max_epochs = 10
+max_epochs = 20
 metainfo = dict(
     classes=(
         'immature_cluster',
@@ -249,19 +251,19 @@ optim_wrapper = dict(
     paramwise_cfg=dict(decay_rate=0.95, decay_type='layer_wise', num_layers=6),
     type='AmpOptimWrapper')
 param_scheduler = [
-    dict(T_max=10, begin=0, by_epoch=True, end=10, type='CosineAnnealingLR'),
+    dict(T_max=20, begin=0, by_epoch=True, end=20, type='CosineAnnealingLR'),
 ]
 resume = False
 seed = 1
 test_cfg = dict(type='TestLoop')
 test_dataloader = dict(
-    batch_size=2,
+    batch_size=1,
     dataset=dict(
         ann_file='test/annotations/test_annotations.json',
         backend_args=None,
         data_prefix=dict(img='test/images/'),
         data_root=
-        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia_test_set/',
+        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia/',
         metainfo=dict(
             classes=(
                 'immature_cluster',
@@ -281,11 +283,11 @@ test_dataloader = dict(
             ]),
         pipeline=[
             dict(backend_args=None, type='LoadImageFromFile'),
-            dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
             dict(keep_ratio=True, scale=(
                 640,
                 480,
             ), type='Resize'),
+            dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
             dict(
                 meta_keys=(
                     'img_id',
@@ -304,7 +306,7 @@ test_dataloader = dict(
     sampler=dict(shuffle=False, type='DefaultSampler'))
 test_evaluator = dict(
     ann_file=
-    '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia_test_set/test/annotations/test_annotations.json',
+    '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia/test/annotations/test_annotations.json',
     backend_args=None,
     classwise=True,
     format_only=False,
@@ -315,11 +317,11 @@ test_evaluator = dict(
     type='CocoMetric')
 test_pipeline = [
     dict(backend_args=None, type='LoadImageFromFile'),
-    dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
     dict(keep_ratio=True, scale=(
         640,
         480,
     ), type='Resize'),
+    dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
     dict(
         meta_keys=(
             'img_id',
@@ -330,16 +332,16 @@ test_pipeline = [
         ),
         type='PackDetInputs'),
 ]
-train_cfg = dict(max_epochs=10, type='EpochBasedTrainLoop', val_interval=2)
+train_cfg = dict(max_epochs=20, type='EpochBasedTrainLoop', val_interval=1)
 train_dataloader = dict(
     batch_sampler=dict(type='AspectRatioBatchSampler'),
-    batch_size=2,
+    batch_size=1,
     dataset=dict(
         ann_file='train/annotations/train_annotations.json',
         backend_args=None,
         data_prefix=dict(img='train/images/'),
         data_root=
-        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia_1st_timelapse/',
+        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia/',
         filter_cfg=dict(filter_empty_gt=True, min_size=32),
         metainfo=dict(
             classes=(
@@ -414,13 +416,13 @@ train_pipeline = [
 ]
 val_cfg = dict(type='ValLoop')
 val_dataloader = dict(
-    batch_size=2,
+    batch_size=1,
     dataset=dict(
         ann_file='validation/annotations/validation_annotations.json',
         backend_args=None,
         data_prefix=dict(img='validation/images/'),
         data_root=
-        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia_1st_timelapse/',
+        '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia/',
         metainfo=dict(
             classes=(
                 'immature_cluster',
@@ -440,11 +442,11 @@ val_dataloader = dict(
             ]),
         pipeline=[
             dict(backend_args=None, type='LoadImageFromFile'),
-            dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
             dict(keep_ratio=True, scale=(
                 640,
                 480,
             ), type='Resize'),
+            dict(type='LoadAnnotations', with_bbox=True, with_mask=True),
             dict(
                 meta_keys=(
                     'img_id',
@@ -463,7 +465,7 @@ val_dataloader = dict(
     sampler=dict(shuffle=False, type='DefaultSampler'))
 val_evaluator = dict(
     ann_file=
-    '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia_1st_timelapse/validation/annotations/validation_annotations.json',
+    '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/data/farmtopia/validation/annotations/validation_annotations.json',
     backend_args=None,
     classwise=True,
     format_only=False,
@@ -481,4 +483,4 @@ visualizer = dict(
     vis_backends=[
         dict(type='LocalVisBackend'),
     ])
-work_dir = '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/results/mask_rcnn_convnext-t_p4_w7_fpn_fp16_ms-crop_3x_coco/training_outputs'
+work_dir = '/home/christos/OneDrive/Christos_OneDrive/UCD/farmtopia_growth_monitoring/model_weights/finetuned/farmtopia/mask_rcnn_convnext-t'

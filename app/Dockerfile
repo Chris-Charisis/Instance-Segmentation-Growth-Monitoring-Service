@@ -1,4 +1,4 @@
-# Use an official NVIDIA CUDA image with Python 3.8
+# Use an official image with Python 3.10
 FROM python:3.10.17-bullseye
 
 # Set environment variables to avoid interactive prompts and upgrade pip
