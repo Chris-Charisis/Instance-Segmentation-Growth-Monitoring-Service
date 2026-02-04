@@ -354,6 +354,14 @@ async def process_image(url: str = Form(...)):
                     cache_control="no-cache"
                 )
 
+                static_predictions_url = DO_uploader.upload_image_file(
+                    file_path=pred_path,
+                    folder="",
+                    filename="predictions.png",
+                    is_public=True,
+                    cache_control="no-cache"
+                )
+
                 growth_curves_url = DO_uploader.upload_image_file(
                     file_path=curves_path,
                     folder="",
@@ -374,6 +382,7 @@ async def process_image(url: str = Form(...)):
                     status_code=status.HTTP_200_OK,
                     content={
                         "predictions_url": predictions_url,
+                        "static_predictions_url": static_predictions_url,
                         "growth_curves_url": growth_curves_url,
                         "growth_csv_url": growth_csv_url
                     }
